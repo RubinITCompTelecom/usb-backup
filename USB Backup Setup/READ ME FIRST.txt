@@ -1,0 +1,68 @@
+﻿AUTOMATIC USB BACKUP
+Rubin IT Computers and Telecom
+==============================================================
+
+  1.  Plug in the USB drive you want to use for backups.
+      (The drive this folder is on is fine. The setup files just stay there;
+      the program itself gets installed on your computer.)
+
+  2.  Double-click   "Start Here - התחל כאן"
+
+  3.  (The first paragraph of the window tells you exactly when the backup runs.)
+      Pick the folder you want to back up ("Whole user folder" = everything of yours) and tick your USB drive(s),
+      then click the big green button.
+
+That's all. From now on your important files are backed up
+automatically every time you plug the drive in - and three times a day
+(12:30 AM, 12:30 PM and 6:30 PM) if you leave it plugged in.
+
+Good to know
+  - Only new or changed files are copied. Nothing is ever deleted
+    from the drive, and nothing on your computer is ever changed.
+  - When a file changes, the drive also keeps the version before it.
+  - You can use TWO (or more) USB drives and swap between them. Tick both in step 3,
+    or add the second one later: plug it in, open the "USB Backup" icon on your
+    desktop and choose "Change folder or add drives".
+  - The window has a button to switch between English and Hebrew.
+  - Afterwards an icon called "USB Backup" appears on your desktop and in the
+    Start menu (press the Windows key and type  USB Backup).
+    Use it to back up right now, or to change the folder or the drives.
+  - No internet is needed, ever.
+  - You can leave this folder on the drive. It is only needed to set
+    up another computer.
+
+Problems?  Please contact your support person.
+
+
+==============================================================
+גיבוי אוטומטי להתקן USB
+==============================================================
+1.  חבר למחשב את התקן ה-USB שבו תרצה לשמור גיבויים.
+    (גם ההתקן שהתיקייה הזאת נמצאת עליו מתאים. קבצי ההתקנה רק נשארים עליו;
+    התוכנה עצמה מותקנת במחשב שלך.)
+
+2.  לחץ פעמיים על הקובץ  "Start Here - התחל כאן"
+
+3.  (הפסקה הראשונה בחלון מסבירה בדיוק מתי הגיבוי רץ.)
+    בחר את התיקייה שברצונך לגבות ("כל תיקיית המשתמש" = כל הקבצים שלך) וסמן את התקני ה-USB,
+    ולחץ על הכפתור הירוק הגדול.
+
+זהו. מעכשיו הקבצים החשובים שלך יגובו אוטומטית בכל פעם שתחבר
+את ההתקן - וגם שלוש פעמים ביום (00:30, 12:30 ו-18:30) אם הוא נשאר מחובר.
+
+טוב לדעת
+  - מועתקים רק קבצים חדשים או כאלה ששונו. שום דבר לא נמחק מההתקן,
+    ושום דבר במחשב שלך לא משתנה.
+  - כשקובץ משתנה, ההתקן שומר גם את הגרסה הקודמת שלו.
+  - אפשר להשתמש בשני התקני USB (או יותר) ולהחליף ביניהם. מסמנים את שניהם בשלב 3,
+    או מוסיפים את השני אחר כך: מחברים אותו, פותחים את הסמל "גיבוי USB" בשולחן העבודה
+    ובוחרים "שינוי תיקייה או הוספת התקנים".
+  - בחלון יש כפתור למעבר בין עברית לאנגלית.
+  - אחרי ההתקנה יופיע בשולחן העבודה ובתפריט התחל סמל בשם "גיבוי USB"
+    (לחץ על מקש Windows והקלד  USB).
+    אפשר להשתמש בו כדי לגבות מיד, או לשנות את התיקייה או ההתקן.
+  - אין צורך באינטרנט בשום שלב.
+  - אפשר להשאיר את התיקייה הזאת על ההתקן. היא נחוצה רק כדי
+    להתקין את התוכנה במחשב נוסף.
+
+בעיות? אנא פנה לאיש התמיכה שלך.
