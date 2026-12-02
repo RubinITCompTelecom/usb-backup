@@ -1,0 +1,9 @@
+# per-machine files that tools generate when run from this folder - never commit these
+*.log
+*.csv
+status.json
+settings.json
+config.json
+PushTargets.txt
+*.zip
+*.bak

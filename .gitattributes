@@ -1,0 +1,5 @@
+# Windows batch files and the user-facing text must keep CRLF on every machine/OS.
+*.cmd text eol=crlf
+*.txt text eol=crlf
+*.ps1 text eol=crlf
+*.json text eol=lf
