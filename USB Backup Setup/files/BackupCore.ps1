@@ -164,6 +164,7 @@ function Invoke-SafeRobocopy {
         [string[]]$ExcludeFiles = @(),   # file name patterns that are skipped (names only, no path)
         [string[]]$IncludeFiles = @(),   # when given, ONLY files matching these name patterns are copied (names only, no path)
         [switch]$SkipCloudOnly,          # skip online-only placeholder files (the Offline attribute): they are never downloaded
+        [scriptblock]$OnFileProgress,
         [switch]$ListOnly
     )
     Assert-SafeWritePath $Dest
@@ -205,7 +206,21 @@ function Invoke-SafeRobocopy {
     } else {
         $mode = @('/R:2', '/W:5', '/NP', '/NFL', '/NDL')
     }
-    & robocopy.exe $Source $Dest @IncludeFiles @decide @mode "/UNILOG:$LogFile" | Out-Null
+    if ($OnFileProgress -and -not $ListOnly) {
+        $mode = @('/R:2', '/W:5', '/TEE', '/NDL', '/BYTES')
+        $fileName = ''
+        & robocopy.exe $Source $Dest @IncludeFiles @decide @mode "/UNILOG:$LogFile" | ForEach-Object {
+            $line = $_ -replace '\x00', ''
+            if ($line -match '^\s*(\d+(?:[.,]\d+)?)%\s*$' -and $fileName) {
+                $pct = [int][Math]::Floor([double]($Matches[1] -replace ',', '.'))
+                & $OnFileProgress $fileName $pct
+            } elseif ($line -match '\t\s*\d+\t(.+)$') {
+                $fileName = [IO.Path]::GetFileName($Matches[1])
+            }
+        }
+    } else {
+        & robocopy.exe $Source $Dest @IncludeFiles @decide @mode "/UNILOG:$LogFile" | Out-Null
+    }
     return [int]$LASTEXITCODE
 }
 
@@ -449,6 +464,7 @@ function Invoke-SafeBackup {
         [string]$DestName = '',                          # folder name to use under RIT-Backup\<PC> instead of the source folder's own name (so two sources called "Documents" never share a folder)
         [string[]]$ExcludeFiles = @(),                   # extra file NAME patterns to skip (e.g. *.ost)
         [string[]]$IncludeFiles = @(),                   # when given, ONLY files matching these NAME patterns are copied
+        [scriptblock]$OnFileProgress,
         [switch]$SkipCloudOnly                           # do not copy (and so never download) online-only placeholder files
     )
     $inv = [Globalization.CultureInfo]::InvariantCulture
@@ -576,7 +592,7 @@ function Invoke-SafeBackup {
         # ---- 5. the real copy ----
         Write-BackupLog "Copying '$src' -> '$destRoot' (previous versions kept: $($res.Preserved), skipped: $($res.PreserveSkipped), errors: $($res.PreserveErrors))"
         if ($skipDirs.Count -gt 0) { Write-BackupLog "Not copying these folders: $(($skipDirs | ForEach-Object { $_.Substring($src.Length + 1) }) -join ', ')" }
-        $code = Invoke-SafeRobocopy -Source $src -Dest $destRoot -LogFile "$destRoot\_last-backup-log.txt" -ExcludeDirs $skipDirs -ExcludeFiles $skipFiles -IncludeFiles $IncludeFiles -SkipCloudOnly:$SkipCloudOnly
+        $code = Invoke-SafeRobocopy -Source $src -Dest $destRoot -OnFileProgress $OnFileProgress -LogFile "$destRoot\_last-backup-log.txt" -ExcludeDirs $skipDirs -ExcludeFiles $skipFiles -IncludeFiles $IncludeFiles -SkipCloudOnly:$SkipCloudOnly
         $res.RobocopyCode = $code
         if ($code -ge 8) {
             & $saveState 'incomplete' $dirtyForState
