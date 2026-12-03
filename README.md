@@ -152,6 +152,7 @@ it stopped. `Invoke-SafeBackup` takes these optional extras, which the installed
 | `-ExcludeFiles` | File name patterns to skip, such as `*.ost`. |
 | `-IncludeFiles` | Copy only files matching these patterns, such as one `.pst` file. Folders with nothing to copy are not created. |
 | `-SkipCloudOnly` | Skip files that live only in the cloud (OneDrive Files On-Demand and the like), so the backup never downloads them. They are copied on a later run once they are on the disk. |
+| `-OnFileProgress` | A script block called while each file is copied, with the file name and its percentage. Without it the copy runs quietly. |
 
 ## No warranty
 
