@@ -41,7 +41,7 @@ $forbiddenMethods = @('Delete', 'Move', 'MoveTo', 'Replace', 'SetLastWriteTime',
 $writeOnlyInGuards = @('Copy', 'CopyTo', 'CreateDirectory', 'WriteAllText', 'WriteAllBytes', 'WriteAllLines', 'AppendAllText',
     'AppendAllLines', 'SetAttributes', 'Create', 'OpenWrite')
 $guardFunctions = @('New-SafeDirectory', 'Copy-SafeFile', 'Write-SafeText', 'Add-SafeText')
-$allowedSwitches = @('/E', '/S', '/XA:O', '/XJ', '/FFT', '/XD', '/XF', '/L', '/FP', '/NS', '/NC', '/NDL', '/NJH', '/NJS', '/NP', '/NFL', '/R:0', '/W:0', '/R:2', '/W:5')
+$allowedSwitches = @('/E', '/S', '/XA:O', '/XJ', '/FFT', '/XD', '/XF', '/L', '/FP', '/NS', '/NC', '/NDL', '/NJH', '/NJS', '/NP', '/NFL', '/R:0', '/W:0', '/R:2', '/W:5', '/TEE', '/BYTES')
 
 function Get-EnclosingFunction($Node) {
     $p = $Node.Parent
@@ -739,6 +739,17 @@ try {
     $r = Invoke-FolderRun 'online-only copied' "$pcA\Cloud" @{ DestName = 'Alice - Cloud all' }
     Check 'without the option the behaviour is exactly as before (every file is copied)' ($r.Ok -and (Test-Path "$pcRootB\Alice - Cloud all\local.txt") -and (Test-Path "$pcRootB\Alice - Cloud all\online-only.txt"))
     Check 'the online-only file on the PC still has its attributes' (([IO.File]::GetAttributes("$pcA\Cloud\online-only.txt") -band [IO.FileAttributes]::Offline) -ne 0)
+
+    Set-TestFile "$pcA\Progress\small.txt" 'small file' $old
+    [IO.File]::WriteAllBytes("$pcA\Progress\big.bin", (New-Object byte[] (8MB)))
+    $script:ProgressSeen = New-Object System.Collections.Generic.List[string]
+    $r = Invoke-FolderRun 'with file progress' "$pcA\Progress" @{ DestName = 'Alice - Progress'; OnFileProgress = { param($name, $pct) $script:ProgressSeen.Add("$name|$pct") } }
+    Check 'with -OnFileProgress the same files are copied' ($r.Ok -and (Read-TestFile "$pcRootB\Alice - Progress\small.txt") -eq 'small file' -and (Get-Item -LiteralPath "$pcRootB\Alice - Progress\big.bin").Length -eq 8MB) $r.Message
+    $pcts = @($script:ProgressSeen | ForEach-Object { [int]($_.Split('|')[1]) })
+    Check '-OnFileProgress is told each file name with a percentage from 0 to 100' (@($script:ProgressSeen | Where-Object { $_ -like 'big.bin|*' }).Count -gt 0 -and $pcts.Count -gt 0 -and @($pcts | Where-Object { $_ -lt 0 -or $_ -gt 100 }).Count -eq 0) ($script:ProgressSeen -join ', ')
+    $script:ProgressSeen.Clear()
+    $r = Invoke-FolderRun 'with file progress, nothing new' "$pcA\Progress" @{ DestName = 'Alice - Progress'; OnFileProgress = { param($name, $pct) $script:ProgressSeen.Add("$name|$pct") } }
+    Check 'a second run with -OnFileProgress copies nothing and reports nothing' ($r.Ok -and $script:ProgressSeen.Count -eq 0) ($script:ProgressSeen -join ', ')
 
     $filesOnBase = Get-AllFilePaths $dBase.Dir
     Check 'everything written to the backup folder is inside its RIT-Backup folder' ($filesOnBase.Count -gt 10 -and @($filesOnBase | Where-Object { $_ -notlike '\Customer Backups\RIT-Backup\*' }).Count -eq 0) "files=$($filesOnBase.Count)"
