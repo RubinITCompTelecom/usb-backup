@@ -41,7 +41,7 @@ $forbiddenMethods = @('Delete', 'Move', 'MoveTo', 'Replace', 'SetLastWriteTime',
 $writeOnlyInGuards = @('Copy', 'CopyTo', 'CreateDirectory', 'WriteAllText', 'WriteAllBytes', 'WriteAllLines', 'AppendAllText',
     'AppendAllLines', 'SetAttributes', 'Create', 'OpenWrite')
 $guardFunctions = @('New-SafeDirectory', 'Copy-SafeFile', 'Write-SafeText', 'Add-SafeText')
-$allowedSwitches = @('/E', '/S', '/XA:O', '/XJ', '/FFT', '/XD', '/XF', '/L', '/FP', '/NS', '/NC', '/NDL', '/NJH', '/NJS', '/NP', '/NFL', '/R:0', '/W:0', '/R:2', '/W:5', '/TEE', '/BYTES')
+$allowedSwitches = @('/E', '/S', '/XA:O', '/XJ', '/FFT', '/XD', '/XF', '/L', '/FP', '/NS', '/NC', '/NDL', '/NJH', '/NJS', '/NP', '/NFL', '/R:0', '/W:0', '/R:2', '/W:5', '/TEE', '/BYTES', '/R:$RetryCount', '/W:$RetryWaitSeconds')
 
 function Get-EnclosingFunction($Node) {
     $p = $Node.Parent
@@ -517,6 +517,11 @@ try {
     foreach ($badFile in 'a\b.txt', 'C:x', '"q"', '') {
         Check "Invoke-SafeRobocopy refuses file pattern '$badFile'" (Throws { Invoke-SafeRobocopy -Source $prof -Dest "$($dG.Letter)\RIT-Backup\ctl" -LogFile "$userDir\pending-list.txt" -ExcludeFiles $badFile -ListOnly })
     }
+    Check 'positive control: the largest allowed retry settings are accepted by Invoke-SafeRobocopy' (-not (Throws { Invoke-SafeRobocopy -Source $prof -Dest "$($dG.Letter)\RIT-Backup\ctl" -LogFile "$userDir\pending-list.txt" -RetryCount 10 -RetryWaitSeconds 30 -ListOnly }))
+    foreach ($badRetry in @(@('RetryCount', 11), @('RetryCount', -1), @('RetryCount', 1000), @('RetryWaitSeconds', 31), @('RetryWaitSeconds', -1))) {
+        $retryArg = @{}; $retryArg[$badRetry[0]] = $badRetry[1]
+        Check "Invoke-SafeRobocopy refuses -$($badRetry[0]) $($badRetry[1])" (Throws { Invoke-SafeRobocopy -Source $prof -Dest "$($dG.Letter)\RIT-Backup\ctl" -LogFile "$userDir\pending-list.txt" @retryArg -ListOnly })
+    }
     Check 'the profile was never changed by those attempts' ((Read-TestFile "$prof\Documents\doc.txt") -eq 'doc v2' -and (Test-Path "$prof\NTUSER.DAT") -and (Test-Path "$prof\AppData\Local\junk.dat"))
 
     # =========================================================================
@@ -750,6 +755,49 @@ try {
     $script:ProgressSeen.Clear()
     $r = Invoke-FolderRun 'with file progress, nothing new' "$pcA\Progress" @{ DestName = 'Alice - Progress'; OnFileProgress = { param($name, $pct) $script:ProgressSeen.Add("$name|$pct") } }
     Check 'a second run with -OnFileProgress copies nothing and reports nothing' ($r.Ok -and $script:ProgressSeen.Count -eq 0) ($script:ProgressSeen -join ', ')
+
+    $oddName = 'b ' + [char]0x201C + 'quoted' + [char]0x201D + ' name.txt'
+    Set-TestFile "$pcA\OddNames\a first.txt" 'first' $old
+    Set-TestFile "$pcA\OddNames\$oddName" 'odd' $old
+    Set-TestFile "$pcA\OddNames\z last.txt" 'last' $old
+    $savedOut = [Console]::OutputEncoding
+    try {
+        # code page 437 is where curly quotes reach the progress lines as straight quotes, which are not allowed in a path
+        [Console]::OutputEncoding = [Text.Encoding]::GetEncoding(437)
+        $script:ProgressSeen.Clear()
+        $r = Invoke-FolderRun 'odd file name with file progress' "$pcA\OddNames" @{ DestName = 'Alice - Odd names'; OnFileProgress = { param($name, $pct) $script:ProgressSeen.Add("$name|$pct") } }
+        Check 'a file name the console cannot show (curly quotes) does not stop a copy that shows progress' ($r.Ok -and (Read-TestFile "$pcRootB\Alice - Odd names\$oddName") -eq 'odd' -and (Read-TestFile "$pcRootB\Alice - Odd names\z last.txt") -eq 'last') $r.Message
+        Check 'progress is still reported for the files after the odd name' (@($script:ProgressSeen | Where-Object { $_ -like 'z last.txt|*' }).Count -gt 0) ($script:ProgressSeen -join ', ')
+        $r = Invoke-FolderRun 'progress script block that fails' "$pcA\OddNames" @{ DestName = 'Alice - Odd names 2'; OnFileProgress = { param($name, $pct) throw 'the display failed' } }
+        Check 'a progress script block that fails does not stop the copy' ($r.Ok -and (Read-TestFile "$pcRootB\Alice - Odd names 2\a first.txt") -eq 'first' -and (Read-TestFile "$pcRootB\Alice - Odd names 2\z last.txt") -eq 'last') $r.Message
+    } finally { [Console]::OutputEncoding = $savedOut }
+
+    function Get-RobocopyOptions([string]$LogPath) {
+        $m = [regex]::Match([IO.File]::ReadAllText((ConvertTo-LongPath $LogPath), [Text.Encoding]::Unicode), '(?m)^\s*Options\s*:\s*(.*)$')
+        if ($m.Success) { return " $($m.Groups[1].Value.Trim()) " } else { return '' }
+    }
+    Set-TestFile "$pcA\Retry\one.txt" 'retry one' $old
+    $r = Invoke-FolderRun 'default retry settings' "$pcA\Retry" @{ DestName = 'Alice - Retry default' }
+    $opt = Get-RobocopyOptions "$pcRootB\Alice - Retry default\_last-backup-log.txt"
+    Check 'without the retry options robocopy is still told /R:2 /W:5, as before' ($r.Ok -and $opt -like '* /R:2 *' -and $opt -like '* /W:5 *' -and (Read-TestFile "$pcRootB\Alice - Retry default\one.txt") -eq 'retry one') "$($r.Message) [$opt]"
+    $r = Invoke-FolderRun 'no retries, no waiting' "$pcA\Retry" @{ DestName = 'Alice - Retry none'; RetryCount = 0; RetryWaitSeconds = 0 }
+    $opt = Get-RobocopyOptions "$pcRootB\Alice - Retry none\_last-backup-log.txt"
+    Check '-RetryCount 0 -RetryWaitSeconds 0 gives /R:0 /W:0 on a real copy and the file is still copied' ($r.Ok -and $opt -like '* /R:0 *' -and $opt -like '* /W:0 *' -and $opt -notlike '* /R:2 *' -and (Read-TestFile "$pcRootB\Alice - Retry none\one.txt") -eq 'retry one') "$($r.Message) [$opt]"
+    $r = Invoke-FolderRun 'other retry numbers' "$pcA\Retry" @{ DestName = 'Alice - Retry 3 1'; RetryCount = 3; RetryWaitSeconds = 1 }
+    $opt = Get-RobocopyOptions "$pcRootB\Alice - Retry 3 1\_last-backup-log.txt"
+    Check 'the numbers given are the numbers robocopy gets (/R:3 /W:1)' ($r.Ok -and $opt -like '* /R:3 *' -and $opt -like '* /W:1 *') "$($r.Message) [$opt]"
+    $r = Invoke-FolderRun 'retry numbers with file progress' "$pcA\Retry" @{ DestName = 'Alice - Retry progress'; RetryCount = 1; RetryWaitSeconds = 2; OnFileProgress = { param($name, $pct) } }
+    $opt = Get-RobocopyOptions "$pcRootB\Alice - Retry progress\_last-backup-log.txt"
+    Check 'the retry numbers also reach robocopy when -OnFileProgress is used (/R:1 /W:2)' ($r.Ok -and $opt -like '* /TEE *' -and $opt -like '* /R:1 *' -and $opt -like '* /W:2 *' -and (Read-TestFile "$pcRootB\Alice - Retry progress\one.txt") -eq 'retry one') "$($r.Message) [$opt]"
+    $r = Invoke-FolderRun 'largest retry numbers' "$pcA\Retry" @{ DestName = 'Alice - Retry max'; RetryCount = 10; RetryWaitSeconds = 30 }
+    $opt = Get-RobocopyOptions "$pcRootB\Alice - Retry max\_last-backup-log.txt"
+    Check 'the largest allowed numbers (10 retries, 30 seconds) are accepted' ($r.Ok -and $opt -like '* /R:10 *' -and $opt -like '* /W:30 *') "$($r.Message) [$opt]"
+    foreach ($case in @(@('RetryCount', 11), @('RetryCount', -1), @('RetryWaitSeconds', 31), @('RetryWaitSeconds', -1))) {
+        $retry = @{}; $retry[$case[0]] = $case[1]
+        $r = Invoke-SafeBackup -SourcePath "$pcA\Retry" -DriveRoot $baseDir -ComputerName $pc -SystemDrive 'C:' -DestName 'Alice - Bad retry' @retry
+        Check "retry setting refused: -$($case[0]) $($case[1])" (-not $r.Ok -and $r.Message -like 'SAFETY*') $r.Message
+    }
+    Check 'refused retry settings wrote nothing' (-not (Test-Path "$pcRootB\Alice - Bad retry") -and -not (Test-Path "$pcRootB\_state-Alice - Bad retry.json"))
 
     $filesOnBase = Get-AllFilePaths $dBase.Dir
     Check 'everything written to the backup folder is inside its RIT-Backup folder' ($filesOnBase.Count -gt 10 -and @($filesOnBase | Where-Object { $_ -notlike '\Customer Backups\RIT-Backup\*' }).Count -eq 0) "files=$($filesOnBase.Count)"

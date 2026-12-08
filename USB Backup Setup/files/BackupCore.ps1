@@ -165,6 +165,8 @@ function Invoke-SafeRobocopy {
         [string[]]$IncludeFiles = @(),   # when given, ONLY files matching these name patterns are copied (names only, no path)
         [switch]$SkipCloudOnly,          # skip online-only placeholder files (the Offline attribute): they are never downloaded
         [scriptblock]$OnFileProgress,
+        [int]$RetryCount = 2,
+        [int]$RetryWaitSeconds = 5,
         [switch]$ListOnly
     )
     Assert-SafeWritePath $Dest
@@ -187,6 +189,8 @@ function Invoke-SafeRobocopy {
     foreach ($f in @($IncludeFiles)) {
         if ([string]::IsNullOrWhiteSpace($f) -or $f -match '[\\/:"<>|]' -or $f.StartsWith('/') -or $f.StartsWith('-')) { throw "SAFETY: unusable file pattern to copy: $f" }
     }
+    if ($RetryCount -lt 0 -or $RetryCount -gt 10) { throw "SAFETY: unusable number of retries: $RetryCount" }
+    if ($RetryWaitSeconds -lt 0 -or $RetryWaitSeconds -gt 30) { throw "SAFETY: unusable wait between retries: $RetryWaitSeconds" }
 
     # Decision switches - IDENTICAL for the dry-run list and the real copy, so the list is exactly what the copy will do:
     #   /E   all subfolders
@@ -204,19 +208,25 @@ function Invoke-SafeRobocopy {
     if ($ListOnly) {
         $mode = @('/L', '/FP', '/NS', '/NC', '/NDL', '/NJH', '/NJS', '/NP', '/R:0', '/W:0')
     } else {
-        $mode = @('/R:2', '/W:5', '/NP', '/NFL', '/NDL')
+        $mode = @("/R:$RetryCount", "/W:$RetryWaitSeconds", '/NP', '/NFL', '/NDL')
     }
     if ($OnFileProgress -and -not $ListOnly) {
-        $mode = @('/R:2', '/W:5', '/TEE', '/NDL', '/BYTES')
+        $mode = @("/R:$RetryCount", "/W:$RetryWaitSeconds", '/TEE', '/NDL', '/BYTES')
         $fileName = ''
         & robocopy.exe $Source $Dest @IncludeFiles @decide @mode "/UNILOG:$LogFile" | ForEach-Object {
-            $line = $_ -replace '\x00', ''
-            if ($line -match '^\s*(\d+(?:[.,]\d+)?)%\s*$' -and $fileName) {
-                $pct = [int][Math]::Floor([double]($Matches[1] -replace ',', '.'))
-                & $OnFileProgress $fileName $pct
-            } elseif ($line -match '\t\s*\d+\t(.+)$') {
-                $fileName = [IO.Path]::GetFileName($Matches[1])
-            }
+            # Showing progress must never stop the copy. The console shows some file names with characters that are not
+            # allowed in a path (curly quotes arrive as straight ones), and the caller's script block can fail too.
+            try {
+                $line = $_ -replace '\x00', ''
+                if ($line -match '^\s*(\d+(?:[.,]\d+)?)%\s*$' -and $fileName) {
+                    $pct = [int][Math]::Floor([double]($Matches[1] -replace ',', '.'))
+                    & $OnFileProgress $fileName $pct
+                } elseif ($line -match '\t\s*\d+\t(.+)$') {
+                    $fileName = [string]$Matches[1]
+                    $cut = $fileName.LastIndexOf('\')
+                    if ($cut -ge 0) { $fileName = $fileName.Substring($cut + 1) }
+                }
+            } catch { }
         }
     } else {
         & robocopy.exe $Source $Dest @IncludeFiles @decide @mode "/UNILOG:$LogFile" | Out-Null
@@ -465,6 +475,8 @@ function Invoke-SafeBackup {
         [string[]]$ExcludeFiles = @(),                   # extra file NAME patterns to skip (e.g. *.ost)
         [string[]]$IncludeFiles = @(),                   # when given, ONLY files matching these NAME patterns are copied
         [scriptblock]$OnFileProgress,
+        [int]$RetryCount = 2,
+        [int]$RetryWaitSeconds = 5,
         [switch]$SkipCloudOnly                           # do not copy (and so never download) online-only placeholder files
     )
     $inv = [Globalization.CultureInfo]::InvariantCulture
@@ -524,6 +536,8 @@ function Invoke-SafeBackup {
         foreach ($f in @($IncludeFiles)) {
             if ([string]::IsNullOrWhiteSpace($f) -or $f -match '[\\/:"<>|]' -or $f.StartsWith('/') -or $f.StartsWith('-')) { throw "SAFETY: unusable file pattern to copy: $f" }
         }
+        if ($RetryCount -lt 0 -or $RetryCount -gt 10) { throw "SAFETY: unusable number of retries: $RetryCount" }
+        if ($RetryWaitSeconds -lt 0 -or $RetryWaitSeconds -gt 30) { throw "SAFETY: unusable wait between retries: $RetryWaitSeconds" }
 
         # From here on, writes are allowed ONLY under the backup area (plus the per-user log folder).
         $script:SafeWriteRoots = @("$($script:UserRoot)\", "$backupRoot\")
@@ -592,7 +606,7 @@ function Invoke-SafeBackup {
         # ---- 5. the real copy ----
         Write-BackupLog "Copying '$src' -> '$destRoot' (previous versions kept: $($res.Preserved), skipped: $($res.PreserveSkipped), errors: $($res.PreserveErrors))"
         if ($skipDirs.Count -gt 0) { Write-BackupLog "Not copying these folders: $(($skipDirs | ForEach-Object { $_.Substring($src.Length + 1) }) -join ', ')" }
-        $code = Invoke-SafeRobocopy -Source $src -Dest $destRoot -OnFileProgress $OnFileProgress -LogFile "$destRoot\_last-backup-log.txt" -ExcludeDirs $skipDirs -ExcludeFiles $skipFiles -IncludeFiles $IncludeFiles -SkipCloudOnly:$SkipCloudOnly
+        $code = Invoke-SafeRobocopy -Source $src -Dest $destRoot -OnFileProgress $OnFileProgress -RetryCount $RetryCount -RetryWaitSeconds $RetryWaitSeconds -LogFile "$destRoot\_last-backup-log.txt" -ExcludeDirs $skipDirs -ExcludeFiles $skipFiles -IncludeFiles $IncludeFiles -SkipCloudOnly:$SkipCloudOnly
         $res.RobocopyCode = $code
         if ($code -ge 8) {
             & $saveState 'incomplete' $dirtyForState

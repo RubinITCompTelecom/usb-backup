@@ -72,7 +72,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ScriptPath = $MyInvocation.MyCommand.Path
-$PackageVersion = '2026-12-03.1'   # bump on every shipped change; recorded in config.json and the backup log
+$PackageVersion = '2026-12-04.2'   # bump on every shipped change; recorded in config.json and the backup log
 $InstalledScript = Join-Path $InstallDir 'Install-UsbBackup.ps1'
 $InstalledEngine = Join-Path $InstallDir 'Backup-ToUsb.ps1'
 $UserDataDir = Join-Path $env:LOCALAPPDATA 'RIT-UsbBackup'

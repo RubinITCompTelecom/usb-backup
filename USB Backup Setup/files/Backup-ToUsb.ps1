@@ -44,7 +44,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$EngineVersion = '2026-12-03.1'   # same stamp as Install-UsbBackup.ps1's $PackageVersion
+$EngineVersion = '2026-12-04.2'   # same stamp as Install-UsbBackup.ps1's $PackageVersion
 
 try {
     . (Join-Path $PSScriptRoot 'BackupCore.ps1')

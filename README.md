@@ -153,6 +153,7 @@ it stopped. `Invoke-SafeBackup` takes these optional extras, which the installed
 | `-IncludeFiles` | Copy only files matching these patterns, such as one `.pst` file. Folders with nothing to copy are not created. |
 | `-SkipCloudOnly` | Skip files that live only in the cloud (OneDrive Files On-Demand and the like), so the backup never downloads them. They are copied on a later run once they are on the disk. |
 | `-OnFileProgress` | A script block called while each file is copied, with the file name and its percentage. Without it the copy runs quietly. |
+| `-RetryCount`, `-RetryWaitSeconds` | How many times a file that fails to copy is retried (0 to 10, default 2) and how many seconds to wait between tries (0 to 30, default 5). Pass `-RetryCount 0 -RetryWaitSeconds 0` to log a failing file and move on without waiting. Numbers outside those ranges are refused. |
 
 ## No warranty
 
