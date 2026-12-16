@@ -93,7 +93,7 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 $root = Join-Path ([IO.Path]::GetTempPath()) ('rit-safety-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $pcDir = "$root\PC files"; $srcDir = "$pcDir\My Documents"; $driveDir = "$root\fake usb"; $userDir = "$root\userdata"; $outside = "$root\outside"
 New-Item -ItemType Directory $srcDir, $driveDir, $userDir, $outside -Force | Out-Null
-$letter = (90..68 | ForEach-Object { [char]$_ + ':' } | Where-Object { -not (Test-Path "$_\") } | Select-Object -First 1)
+$letter = (90..68 | ForEach-Object { [char]$_ + ':' } | Where-Object { -not (Test-Path "$_\") -and (@([IO.DriveInfo]::GetDrives().Name) -notcontains "$_\") } | Select-Object -First 1)
 if (-not $letter) { throw 'no free drive letter for the virtual test drive' }
 & subst.exe $letter $driveDir | Out-Null
 $he = -join ([char[]](0x05E9, 0x05DC, 0x05D5, 0x05DD))   # a Hebrew word, built from code points (this file stays ASCII)
@@ -371,7 +371,7 @@ try {
     # --- fake drives: A (old marker format), B (new format, member of two sets), C (someone else's), D (no marker), E (corrupt marker) ---
     function New-FakeDrive([string]$Name) {
         $dir = "$root\$Name"; New-Item -ItemType Directory $dir -Force | Out-Null
-        $l = (90..68 | ForEach-Object { [char]$_ + ':' } | Where-Object { -not (Test-Path "$_\") } | Select-Object -First 1)
+        $l = (90..68 | ForEach-Object { [char]$_ + ':' } | Where-Object { -not (Test-Path "$_\") -and (@([IO.DriveInfo]::GetDrives().Name) -notcontains "$_\") } | Select-Object -First 1)
         & subst.exe $l $dir | Out-Null
         $script:ExtraDrives += $l
         return @{ Letter = $l; Dir = $dir }

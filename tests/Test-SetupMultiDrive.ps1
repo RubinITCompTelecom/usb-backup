@@ -37,7 +37,7 @@ foreach ($fn in 'Format-DriveLetter', 'Get-DailyTimes', 'Merge-MarkerIds', 'Invo
 }
 function Mk($n) {
     $d = Join-Path $work $n; New-Item -ItemType Directory $d -Force | Out-Null
-    $l = (90..68 | ForEach-Object { [char]$_ + ':' } | Where-Object { -not (Test-Path "$_\") } | Select-Object -First 1)
+    $l = (90..68 | ForEach-Object { [char]$_ + ':' } | Where-Object { -not (Test-Path "$_\") -and (@([IO.DriveInfo]::GetDrives().Name) -notcontains "$_\") } | Select-Object -First 1)
     & subst.exe $l $d | Out-Null; $script:L += $l; return $l
 }
 function Marker($l) { $p = "$l\.rit-backup\marker.json"; if (Test-Path $p) { Get-Content $p -Raw | ConvertFrom-Json } else { $null } }
