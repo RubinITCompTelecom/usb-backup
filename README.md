@@ -1,70 +1,139 @@
 # USB Backup
 
-USB Backup copies one folder on a Windows PC to a USB drive, by itself, every time the drive is plugged in.
-It needs no internet, no account and no subscription. Under the hood it is a PowerShell script that uses two
-things Windows already has: `robocopy` to copy and Task Scheduler to run it.
+USB Backup copies your important files to a USB drive by itself, every time you plug the drive in.
 
-Free under the MIT license. Made by Rubin IT Computers and Telecom.
+![The USB Backup setup window, with the Documents folder and one USB drive picked](screenshots/setup-en.png)
 
-![The setup window](screenshots/setup-en.png)
+## Use it when
+
+- You want a second copy of your files in case the computer breaks, is stolen or gets a virus.
+- You don't want to remember to do it. After a 10-minute setup it runs on its own.
+- You want no internet, no account and no monthly fee.
+
+## What you need
+
+- A Windows 10 or Windows 11 computer.
+- A USB flash drive or USB external disk with enough free space for your files.
+- To be signed in as the person who uses the computer (not a separate administrator account).
+- About 10 minutes.
 
 ## Download
 
-Get the zip from the [Releases page](../../releases/latest). Each release lists the file's SHA-256 checksum, so
-you can check that what you downloaded is what we published (in PowerShell: `Get-FileHash <file>`).
+Get the zip file from the [Releases page](../../releases/latest).
 
-This is still a young tool. Try it on one PC first, and keep a second copy of anything you can't replace. Once
-the first backup has run, open the drive and copy a file back, so you know the restore works.
+## Steps
 
-## Setting it up
+### 1. Unzip the download
 
-You do this once on each PC.
+Right-click the zip file and choose **Extract All** (on Windows 11 you can also click **Extract all** at the top of
+the window). In the window that opens, click **Extract**.
+A new folder opens with a folder called **USB Backup Setup** inside it.
 
-1. Plug in the USB drive you want the backups on.
-2. Unzip the download and open the **USB Backup Setup** folder. It can sit on the PC or on the USB drive itself.
-3. Double-click **Start Here - התחל כאן.cmd**.
-4. Pick the folder to back up: Documents, Desktop, Pictures, Downloads, your whole user folder, or any other
-   folder. Then tick the USB drive (or drives) to back up to.
-5. Click **Turn on automatic backup**. Windows asks for permission once. Click Yes.
+![File Explorer with the downloaded zip file selected and the Extract all button marked](screenshots/step-1.png)
 
-Do this while signed in as the person who uses the PC, not as a separate administrator account. The backup runs
-as whoever set it up.
+### 2. Plug in your USB drive
 
-The window has an English / עברית button, and the whole thing works in Hebrew, right to left:
+Plug in the drive you want the backups on.
+
+![A drawing of a USB drive being plugged into a laptop](screenshots/step-2.png)
+
+### 3. Open Start Here
+
+Open the **USB Backup Setup** folder and double-click **Start Here - התחל כאן**. The setup window opens.
+To see it in Hebrew, click **עברית** at the top right.
+
+![The USB Backup Setup folder with the Start Here file marked](screenshots/step-3.png)
+
+### 4. Pick the folder to back up
+
+Under **Step 1**, click the folder that holds your important files, for example **Documents**.
+**Whole user folder** backs up everything of yours except Videos and Music, which can fill a drive fast.
+They start ticked in the list of folders not to back up; untick them to back them up too.
+
+![The setup window with the row of folder buttons marked](screenshots/step-4.png)
+
+### 5. Tick your USB drive
+
+Under **Step 2**, tick your USB drive. If you have two drives, tick both. You can swap them later.
+
+![The setup window with the list of USB drives marked](screenshots/step-5.png)
+
+### 6. Turn it on
+
+Click the green **Turn on automatic backup** button. If Windows asks for permission, click **Yes**.
+
+![The setup window with the green Turn on automatic backup button marked](screenshots/step-6.png)
+
+## You are done when
+
+A message says **Backup is on**, and a **USB Backup** icon is on your desktop and in the Start menu.
+
+![The Backup is on message](screenshots/done.png)
+
+## Using it day to day
+
+There is nothing to do. The backup runs when you plug the drive in, when you sign in, and at 12:30 AM,
+12:30 PM and 6:30 PM if the drive stays plugged in. Only new and changed files are copied, and nothing is ever
+deleted from the drive.
+
+To back up right away, to see when each drive was last backed up, or to change the folder or add a drive,
+open the **USB Backup** icon on your desktop:
+
+![The USB Backup window with the Back up now button and the last backup time for each drive](screenshots/desktop-icon-window.png)
+
+## Getting your files back
+
+Plug in the drive and open it. Open the **RIT-Backup** folder, then the folder with your computer's name, then
+the folder you backed up (for example **Documents**). Copy back what you need.
+
+If a file was changed, the version before the change is in the **_Previous Versions** folder, also inside the
+folder with your computer's name.
+
+Do this once after the first backup, with one file, so you know it works.
+
+## If something goes wrong
+
+- If the window says **No USB drive found**, plug the drive in and click **Refresh**.
+- If you clicked No when Windows asked for permission, click the green button again and choose **Yes**.
+- If a message says the backup did not finish, open the **USB Backup** icon on your desktop to see why.
+  Nothing on your computer was changed.
+- Still stuck? Ask your IT person, or open an issue on the Issues tab of this page.
+
+## How to undo it
+
+Your IT person can remove USB Backup with the uninstaller (see "For technicians" below). That removes the
+program, the desktop icon, the schedule and the log. The **USB Backup** icon in the Start menu stays; delete it
+by hand. The backed-up files on your USB drives are left alone.
+
+---
+
+## For technicians
+
+USB Backup is a set of Windows PowerShell 5.1 scripts. It uses two things Windows already has: `robocopy` to
+copy and Task Scheduler to run it. It needs no internet, no account and no subscription.
+
+This is still a young tool. Try it on one PC first, and keep a second copy of anything you can't replace.
+
+### Checking the download
+
+Each release lists the file's SHA-256 checksum, so you can check that what you downloaded is what we published
+(in PowerShell: `Get-FileHash <file>`).
+
+### Setup details
+
+- The **USB Backup Setup** folder can sit on the PC or on the USB drive itself.
+- Run setup as the person who uses the PC, not as a separate administrator account. The backup runs as whoever
+  set it up.
+- If you choose the whole user folder, Videos and Music are left out at first because they can fill a USB drive
+  fast. They start ticked in the window's skip list; untick them to back them up. AppData is always left out.
+- Two or more drives can be used and swapped. Each drive catches up on its own the next time it is plugged in.
+- When a file changes, the drive keeps the version before it too (one older version per file, not a full history).
+
+The window in Hebrew, right to left:
 
 ![The setup window in Hebrew](screenshots/setup-he.png)
 
-If you choose the whole user folder, Videos and Music are left out at first because they can fill a USB drive
-fast. The window tells you this, and you can put them back in. AppData is always left out.
-
-## What happens after that
-
-The folder is copied to the drive:
-
-- when you plug the drive in,
-- when you sign in to Windows,
-- at 12:30 AM, 12:30 PM and 6:30 PM, if the drive is still plugged in.
-
-Only new and changed files are copied, so after the first run it is quick. Nothing is ever deleted from the drive.
-When a file changes, the drive keeps the version before it too (one older version per file, not a full history).
-
-You can use two or more drives and swap them. Each drive catches up on its own the next time it is plugged in.
-
-A **USB Backup** icon goes on the desktop and in the Start menu. It opens this window:
-
-![The window behind the desktop icon](screenshots/desktop-icon-window.png)
-
-From here you can run a backup straight away, see when each drive was last backed up, or change the folder and
-add drives.
-
-## Getting files back
-
-Plug the drive in and open it in File Explorer. Your files are in `RIT-Backup\<computer name>\<folder name>\`.
-Copy back whatever you need.
-
-The older version of a changed file is in `RIT-Backup\<computer name>\_Previous Versions\<folder name>\`.
-
-## What it will not do
+### What it will not do
 
 The backup only reads your folder. It writes only inside `RIT-Backup` on the USB drive and in its own log folder.
 It never deletes, moves, renames or edits anything on the PC.
@@ -81,26 +150,13 @@ That is enforced in the code, not just promised:
   backup drive, and that none of the backup folders is a link to somewhere else. If something is off, it stops
   and says why.
 
-### Tests
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-BackupSafety.ps1"
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-SetupMultiDrive.ps1"
-```
-
-Neither needs administrator rights or touches your real files. They work in a temporary folder on a temporary
-drive letter. The second one also registers a scheduled task called `RIT-test-setup-merge` for a moment and
-removes it when it finishes. The first scans the code for forbidden commands, then runs real backups and checks after each one
-that the source folder has not changed by a single byte. If you change the code, keep both passing. If you add a
-safety rule, add a test that fails without it.
-
-## How it knows which drive is yours
+### How it knows which drive is yours
 
 Drive letters change, so the tool doesn't rely on them. Each backup drive gets a small hidden file,
 `.rit-backup\marker.json`, listing the PCs that back up to it. A drive can serve several PCs. Setting up a new PC
 only adds to that file, so it can't break another PC's backups on the same drive.
 
-## Where everything is
+### Where everything is
 
 | What | Where |
 |---|---|
@@ -110,7 +166,7 @@ only adds to that file, so it can't break another PC's backups on the same drive
 | The program and its settings | `C:\ProgramData\RIT-UsbBackup\` |
 | Log and last-backup status | `%LOCALAPPDATA%\RIT-UsbBackup\` |
 
-## Limits
+### Limits
 
 - The setup window only offers USB flash drives and USB external disks. The technician install below accepts any
   drive letter except the Windows drive, so it can also pair a second internal disk.
@@ -120,7 +176,7 @@ only adds to that file, so it can't break another PC's backups on the same drive
 - A file that changes takes up to twice its size on the drive: the current copy plus the one before it.
 - Needs Windows 10 or 11 with the Windows PowerShell 5.1 that comes with it.
 
-## For technicians
+### Command line
 
 ```powershell
 # install without the window: give the folder and the drive letter(s)
@@ -155,7 +211,20 @@ it stopped. `Invoke-SafeBackup` takes these optional extras, which the installed
 | `-OnFileProgress` | A script block called while each file is copied, with the file name and its percentage. Without it the copy runs quietly. |
 | `-RetryCount`, `-RetryWaitSeconds` | How many times a file that fails to copy is retried (0 to 10, default 2) and how many seconds to wait between tries (0 to 30, default 5). Pass `-RetryCount 0 -RetryWaitSeconds 0` to log a failing file and move on without waiting. Numbers outside those ranges are refused. |
 
-## No warranty
+### Tests
 
-The software is provided as is, without warranty of any kind (see `LICENSE`). You are responsible for your own
-backups and for checking that they work.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-BackupSafety.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\tests\Test-SetupMultiDrive.ps1"
+```
+
+Neither needs administrator rights or touches your real files. They work in a temporary folder on a temporary
+drive letter. The second one also registers a scheduled task called `RIT-test-setup-merge` for a moment and
+removes it when it finishes. The first scans the code for forbidden commands, then runs real backups and checks
+after each one that the source folder has not changed by a single byte. If you change the code, keep both
+passing. If you add a safety rule, add a test that fails without it.
+
+## License
+
+Free under the MIT license, provided as is, without warranty of any kind (see `LICENSE`). You are responsible
+for your own backups and for checking that they work. Made by Rubin IT Computers and Telecom.
